@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Geoportal Analysis</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    #map { height: 90vh; }
+    #info {
+      padding: 10px;
+      background: #fff;
+      font-family: Arial, sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="info">
+    <b>Fully Inside Polygons:</b> <span id="fullCount">0</span> |
+    <b>Partially Inside Polygons:</b> <span id="partialCount">0</span>
+  </div>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([23.5, 78.5], 5);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+    }).addTo(map);
+
+    let fullLayer, partialLayer;
+
+    // Function to call API and load polygons
+    async function loadAnalysis(districtId) {
+      const response = await fetch(`http://localhost:3000/district/${districtId}/polygon-analysis`);
+      const data = await response.json();
+
+      document.getElementById('fullCount').textContent = data.fullyInsideCount;
+      document.getElementById('partialCount').textContent = data.partiallyInsideCount;
+
+      // Remove previous layers if any
+      if (fullLayer) map.removeLayer(fullLayer);
+      if (partialLayer) map.removeLayer(partialLayer);
+
+      // Add new filtered layers
+
+      console.log(data);
+      
+
+      
+
+      partialLayer = L.geoJSON(data.partiallyInsidePolygons, {
+        style: { color: 'orange', weight: 2, dashArray: '5, 5' }
+      }).addTo(map);
+
+    fullLayer = L.geoJSON(data.fullyInsidePolygons, {
+        style: { color: 'green', weight: 2 }
+      }).addTo(map);
+      // Fit map to bounds
+      const allBounds = fullLayer.getBounds().extend(partialLayer.getBounds());
+      map.fitBounds(allBounds);
+    }
+
+    // Sample district click simulation
+    // Replace this with actual district click logic
+    // For demo: auto-load district ID 1
+    loadAnalysis(1);
+
+    // Example: if district layer is clickable
+    // districtLayer.on('click', e => {
+    //   const districtId = e.layer.feature.properties.id;
+    //   loadAnalysis(districtId);
+    // });
+  </script>
+</body>
+</html>
